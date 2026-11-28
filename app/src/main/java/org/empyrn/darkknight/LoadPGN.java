@@ -161,7 +161,9 @@ public class LoadPGN extends ActionBarActivity {
 			AlertDialog alert = builder.create();
 			alert.setOnDismissListener(new OnDismissListener() {
 				public void onDismiss(DialogInterface dialog) {
-					sendBackResult(-1);
+					if (!isFinishing()) {
+						sendBackResult(-1);
+					}
 				}
 			});
 			return alert;
@@ -337,15 +339,18 @@ public class LoadPGN extends ActionBarActivity {
 		try {
 			if ((gameNo >= 0) && (gameNo < gamesInFile.size())) {
 				GameInfo gi = gamesInFile.get(gameNo);
-				RandomAccessFile f;
-				f = new RandomAccessFile(fileName, "r");
+				RandomAccessFile f = new RandomAccessFile(fileName, "r");
 				byte[] pgnData = new byte[(int) (gi.endPos - gi.startPos)];
-				f.seek(gi.startPos);
-				f.readFully(pgnData);
-				f.close();
+				try {
+					f.seek(gi.startPos);
+					f.readFully(pgnData);
+				} finally {
+					f.close();
+				}
 				String result = new String(pgnData);
 				setResult(RESULT_OK, (new Intent()).setAction(result));
 				finish();
+				return;
 			}
 		} catch (FileNotFoundException e) {
 		} catch (IOException e) {
